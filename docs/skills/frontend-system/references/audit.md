@@ -15,7 +15,7 @@ Drive a real browser (Playwright, Puppeteer, or by hand) and save images somewhe
 
 Cheap, objective, and not arguable. Run these before scoring anything by eye.
 
-Two traps first. Computed colours now come back as `oklch()` or `color()`, so a contrast check that parses the string with a number regex silently returns 1 for everything — convert instead by painting the colour into a 1×1 canvas and reading the pixel. And the touch-target floor depends on the viewport: 36px on a pointer device, 44px on a touchscreen, so a "failure" at 1440px is usually just a compact density working as intended.
+Three traps first. Computed colours now come back as `oklch()` or `color()`, so a contrast check that parses the string with a number regex silently returns 1 for everything — convert instead by painting the colour into a 1×1 canvas and reading the pixel. A translucent fill has to be flattened against everything behind it before it is measured, or a 14%-alpha green pill under green text scores a perfect 1:1 and tells you nothing. And the target floor depends on the pointer and the density: 32px in a compact layout, 36px by default, 44px on a touchscreen — so a "failure" at 1440px is often a dense toolbar behaving as intended.
 
 ```js
 // 0. Colour → rgb, whatever notation the browser reports

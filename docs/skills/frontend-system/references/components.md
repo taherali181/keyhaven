@@ -19,7 +19,7 @@ Hover, `:focus-visible`, active, disabled — on **every** interactive element. 
 ## 2. Anatomy
 
 - **Nested radii:** outer = inner + padding.
-- **Icons:** one set, one stroke width (1.5–1.75), 16px inline or 20px in navigation, optically centred in square hit areas ≥ 36px (≥ 44px on touch).
+- **Icons:** one set, one stroke width (1.5–1.75), 16px inline or 20px in navigation, optically centred in square hit areas: ≥ 32px in a compact density, ≥ 36px by default, ≥ 44px on touch.
 - **Hit areas** are square and consistent; an icon button that is 28px in one bar and 40px in the next is the fastest way to look unfinished.
 - **Numbers that change** use `font-variant-numeric: tabular-nums`, because proportional digits jitter the layout on every update.
 - **One primary action per screen.** Everything else is ghost, outline or plain text.

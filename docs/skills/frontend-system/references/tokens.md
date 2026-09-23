@@ -80,6 +80,7 @@ Two rules keep derived themes honest:
 
 - **Check, don't hope.** After deriving, assert `contrastRatio(text, background) >= 7` and `contrastRatio(mutedResolved, background) >= 4.5`. Muted text is where derived palettes fail first.
 - **Semantic colours are not derived, and they are re-tuned per scheme.** Danger, success and warning are fixed values, because a derived "danger" drifts toward the accent and stops meaning danger. Give each scheme its own lightness: a green picked for a near-black canvas lands around 2:1 on a white card — legible-looking in the dark mock, unreadable in the light one. Check every status colour on the surface it sits on, in both schemes.
+- **Any colour used as a background needs a foreground token beside it.** `--on-accent` is the text on a filled accent button, and it flips per scheme: dark ink on a bright accent in a dark theme, near-white on the same accent darkened for a light theme. Without one, the button inherits a colour chosen for the page and quietly lands near 3.8:1 in whichever scheme you looked at less.
 
 ## 4. Applying a theme
 
