@@ -5,6 +5,13 @@ export function openReaderSettings() {
   window.dispatchEvent(new Event(OPEN_READER_SETTINGS_EVENT));
 }
 
+/** Opens the small settings sheet of Speed, Academy or Arcade from the gear in their tab bar. */
+export const OPEN_SECTION_SETTINGS_EVENT = 'keyhaven:open-section-settings';
+
+export function openSectionSettings() {
+  window.dispatchEvent(new Event(OPEN_SECTION_SETTINGS_EVENT));
+}
+
 export const OPEN_LIBRARY_EVENT = 'keyhaven:open-library';
 export type LibraryTab = 'mine' | 'stories' | 'discover';
 export interface OpenLibraryDetail { tab?: LibraryTab; focusSearch?: boolean; bookId?: number; category?: string }
@@ -21,6 +28,21 @@ export function openLibraryAt(detail: { bookId?: number; category?: string }) {
 export const OPEN_SECTION_EVENT = 'keyhaven:open-section';
 export function openSection(mode: import('@/types').TypingMode) {
   window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: { mode } }));
+}
+
+/** Where the Academy should open next: an adaptive review of some keys, or a lesson's introduction. */
+export interface AcademyIntent { review?: string[]; lessonId?: string }
+let pendingAcademy: AcademyIntent | null = null;
+/** Switches to the Academy straight into a review or lesson (e.g. from a Speed result). */
+export function openAcademy(intent: AcademyIntent) {
+  pendingAcademy = intent;
+  openSection('learn');
+}
+/** The Academy takes the pending intent once, when it opens. */
+export function consumeAcademyIntent() {
+  const intent = pendingAcademy;
+  pendingAcademy = null;
+  return intent;
 }
 
 export const OPEN_WORK_EVENT = 'keyhaven:open-work';

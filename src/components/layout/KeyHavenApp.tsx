@@ -28,13 +28,14 @@ import { BACKUP_LABELS, useBackupStatus } from '@/lib/sync/status';
 import { modeFromPath, pathForMode } from '@/lib/navigation';
 import { hasSceneryImage, readerSurfaceProps } from '@/lib/reader-style';
 import { SECTION_LABELS, sectionTypographyDefaults, sectionUpdate, settingsForSection } from '@/lib/section-settings';
+import { typeRangesFor } from '@/lib/typography';
 import type { UserSettings } from '@/types';
 
 /** Views that draw their own scenery and have a reading-settings button in their title bar. */
 const READER_VIEWS: TypingMode[] = ['stories', 'quotes'];
 
 
-export function KeyHavenApp({ initialMode = 'stories', initialLibraryOpen = false }: { initialMode?: TypingMode; initialLibraryOpen?: boolean }) {
+export function KeyHavenApp({ initialMode = 'stories', initialLibraryOpen = false, initialArcadeGame }: { initialMode?: TypingMode; initialLibraryOpen?: boolean; initialArcadeGame?: string }) {
   const [currentMode, setCurrentMode] = useState<TypingMode>(initialMode);
   const settingsApi = useSettings();
   const { settings } = settingsApi;
@@ -87,6 +88,11 @@ export function KeyHavenApp({ initialMode = 'stories', initialLibraryOpen = fals
   // Mode changes run inside a transition so <ViewTransition> animates between views.
   const selectMode = (mode: TypingMode) => {
     if (mode !== currentMode) window.history.pushState({}, '', pathForMode(mode));
+    // Same section, deeper page (an Arcade game): go back to the section's home and let it re-read the address.
+    else if (window.location.pathname !== pathForMode(mode)) {
+      window.history.pushState({}, '', pathForMode(mode));
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
     startTransition(() => setCurrentMode(mode));
   };
   useEffect(() => { selectModeRef.current = selectMode; });
@@ -106,7 +112,7 @@ export function KeyHavenApp({ initialMode = 'stories', initialLibraryOpen = fals
                 {currentMode === 'speed-test' && <SpeedTestView settings={sectionSettings} onKeyPress={playKeyPress} onUpdateSetting={updateSectionSetting} />}
                 {currentMode === 'quotes' && <QuotesView settings={sectionSettings} onKeyPress={playKeyPress} onUpdateSetting={updateSectionSetting} />}
                 {currentMode === 'learn' && <LearnView settings={sectionSettings} onKeyPress={playKeyPress} onUpdateSetting={updateSectionSetting} />}
-                {currentMode === 'arcade' && <ArcadeView settings={sectionSettings} onKeyPress={playKeyPress} />}
+                {currentMode === 'arcade' && <ArcadeView settings={sectionSettings} onKeyPress={playKeyPress} initialGame={initialArcadeGame} />}
                 {currentMode === 'leaderboard' && <LeaderboardView />}
                 {/* PDFs and Write are being built; they stay reachable by address only until then. */}
                 {currentMode === 'pdf' && <PdfView settings={sectionSettings} />}
@@ -138,7 +144,7 @@ export function KeyHavenApp({ initialMode = 'stories', initialLibraryOpen = fals
         {/* The library is part of Read: a window over the reader, opened from its title bar or with Ctrl K. */}
         {(currentMode === 'stories' || currentMode === 'home') && <LibraryWindow initialOpen={initialLibraryOpen} />}
         {/* Read and Quotes open the full reading settings from their title bar; practice sections have their own small sheet. */}
-        {!settings.zenMode && <ReaderSettings settings={sectionSettings} onUpdateSetting={updateSectionSetting} onUpdateSettings={updateSectionSettings} sectionLabel={SECTION_LABELS[currentMode] ?? 'Read'} typographyDefaults={sectionTypographyDefaults(currentMode)} />}
+        {!settings.zenMode && <ReaderSettings settings={sectionSettings} onUpdateSetting={updateSectionSetting} onUpdateSettings={updateSectionSettings} sectionLabel={SECTION_LABELS[currentMode] ?? 'Read'} typographyDefaults={sectionTypographyDefaults(currentMode)} typeRanges={typeRangesFor(currentMode)} />}
         {!settings.zenMode && isSettingsSection(currentMode) && <SectionSettings key={currentMode} mode={currentMode} settings={sectionSettings} onUpdateSetting={updateSectionSetting} onUpdateSettings={updateSectionSettings} />}
       </div>
     </MotionConfig>
