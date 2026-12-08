@@ -288,6 +288,37 @@ export interface TypingStats {
   evidence: TypingSessionEvidence[];
 }
 
+/** A key that cost time or accuracy in one run, and how it compares with the Academy's history. */
+export interface KeyFeedback {
+  key: string;
+  attempts: number;
+  misses: number;
+  /** Average time for a correct press in this run, 0 when there is no usable timing. */
+  avgMs: number;
+  trend: 'better' | 'worse' | 'steady' | 'new';
+  /** Higher is weaker. */
+  score: number;
+}
+
+/** What the results dialog's Feedback tab says about a run. */
+export interface RunFeedback {
+  weak: KeyFeedback[];
+  finger: { finger: string; attempts: number; misses: number; avgMs: number } | null;
+  lesson: { id: string; title: string } | null;
+  advice: string;
+}
+
+/**
+ * The rest of a run, kept so it can be reopened from the history later. Stays on this device: sync sends only the
+ * headline figures, so results from other devices have none.
+ */
+export interface ResultDetail {
+  history: HistoryPoint[];
+  missedChars: number;
+  extraChars: number;
+  feedback?: RunFeedback | null;
+}
+
 export interface TestResultRecord {
   id?: number;
   clientId: string;
@@ -310,6 +341,7 @@ export interface TestResultRecord {
   dirty?: 0 | 1;
   challengeId?: string;
   visibility?: 'private' | 'public';
+  detail?: ResultDetail;
 }
 
 export interface BookProgressRecord {

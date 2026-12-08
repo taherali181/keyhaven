@@ -43,8 +43,10 @@ test('passing a checkpoint unlocks the next lesson', async ({ page }) => {
   await page.getByRole('button', { name: /F, J, D and K/ }).click();
   await page.getByRole('button', { name: 'Resume at step 4' }).click();
   await typePassage(page);
-  await expect(page.getByText(/Checkpoint passed/)).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  const result = page.getByRole('dialog', { name: /^Passed · \d of 3 stars$/ });
+  await expect(result).toBeVisible();
+  await expect(result.getByRole('heading', { name: 'Previous results' })).toBeVisible();
+  await result.getByRole('button', { name: 'Next: The whole home row' }).click();
   await expect(page.getByRole('heading', { name: 'The whole home row' })).toBeVisible();
   await page.getByRole('button', { name: 'Course', exact: true }).click();
   await expect(page.getByRole('button', { name: /The whole home row/ })).toBeEnabled();

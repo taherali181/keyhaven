@@ -5,9 +5,12 @@ import { typeableProse } from '@/lib/manuscript';
 export const TIME_OPTIONS = [15, 30, 60, 120];
 export const WORD_OPTIONS = [10, 25, 50, 100];
 export const QUOTE_LENGTHS: QuoteLength[] = ['short', 'medium', 'long', 'any'];
-export const SPEED_MODES: Array<{ value: SpeedMode; label: string }> = [
-  { value: 'time', label: 'Time' }, { value: 'words', label: 'Words' }, { value: 'quote', label: 'Quote' },
-  { value: 'custom', label: 'Custom' }, { value: 'zen', label: 'Zen' }
+export const SPEED_MODES: Array<{ value: SpeedMode; label: string; hint: string }> = [
+  { value: 'time', label: 'Time', hint: 'Type as much as you can before the time runs out.' },
+  { value: 'words', label: 'Words', hint: 'Type a set number of words as fast as you can.' },
+  { value: 'quote', label: 'Quote', hint: 'A line from the quote collection, with who said it.' },
+  { value: 'custom', label: 'Custom', hint: 'Practise on any text you paste in.' },
+  { value: 'zen', label: 'Zen', hint: 'No clock and no finish line. Press Shift+Enter when you are done.' }
 ];
 /** Custom text is kept to a length that stays quick to lay out and to sync. */
 export const MAX_CUSTOM_CHARS = 5000;
@@ -47,7 +50,7 @@ export function speedSubMode(prefs: SpeedPrefs) {
   }
 }
 
-/** What the setup button says. The time label ("30 seconds") is what people look for first. */
+/** The test's name, as the results dialog titles it ("30 seconds"). */
 export function speedLabel(prefs: SpeedPrefs) {
   switch (prefs.mode) {
     case 'time': return `${prefs.time} seconds`;

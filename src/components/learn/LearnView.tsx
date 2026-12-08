@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { TestResultRecord, UserSettings } from '@/types';
+import { resultDetail } from '@/lib/result-history';
 import { createClientId, db } from '@/lib/db';
 import { findLesson } from '@/data/academy/units';
 import { recentErrorKeys, weakKeys } from '@/lib/academy/adaptive';
@@ -74,7 +75,8 @@ export const LearnView = ({ settings, onKeyPress, onUpdateSetting }: { settings:
     const record: TestResultRecord = {
       clientId: createClientId(), mode: 'learn', subMode: result.subMode, title: result.title, wpm: stats.wpm, rawWpm: stats.rawWpm,
       accuracy: stats.accuracy, consistency: stats.consistency, duration: stats.timeElapsed, timestamp: Date.now(), errors: stats.incorrectChars,
-      errorKeys: stats.errorHeatmap, totalChars: stats.totalChars, correctChars: stats.correctChars, incorrectChars: stats.incorrectChars
+      errorKeys: stats.errorHeatmap, totalChars: stats.totalChars, correctChars: stats.correctChars, incorrectChars: stats.incorrectChars,
+      detail: resultDetail(stats, result.feedback)
     };
     setResults(current => [...current, record]);
     void db.testResults.add(record);

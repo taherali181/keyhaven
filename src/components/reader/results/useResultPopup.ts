@@ -2,32 +2,33 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { db } from '@/lib/db';
-import { loadResults, summariseAttempt, type AttemptSummary } from '@/lib/result-history';
-import type { TestResultRecord, TypingMode, TypingStats } from '@/types';
+import { feedbackFor } from '@/lib/academy/feedback';
+import { loadResults, resultDetail, summariseAttempt, type AttemptSummary } from '@/lib/result-history';
+import type { TypingStats } from '@/types';
+import type { HistoryScope, ResultContext } from '@/components/results/ResultDialog';
 
-/** A group of earlier results the dialog can compare against. The first scope is the toast's. */
-export interface HistoryScope { id: string; label: string; match: (record: TestResultRecord) => boolean }
+export type { HistoryScope };
 
-export interface ReaderResult {
-  record: TestResultRecord;
+/** A finished part as the toast and the results dialog show it. The first scope is the toast's. */
+export interface ReaderResult extends ResultContext {
   stats: TypingStats;
   /** "Part 3 done", "Quote done". */
   heading: string;
-  /** "Story · Part 3", "Quote · Stoicism". */
-  eyebrow: string;
-  title: string;
   nextLabel: string;
-  modes: TypingMode[];
-  scopes: HistoryScope[];
   summary: AttemptSummary;
 }
 
 export type ResultView = 'toast' | 'chip' | 'hidden';
 
-/** Saves a finished part, then works out how it compares with earlier attempts in the first scope. */
-export async function saveResult(input: Omit<ReaderResult, 'summary'>): Promise<ReaderResult> {
-  const id = await db.testResults.add(input.record);
-  const record = { ...input.record, id };
+/**
+ * Saves a finished part with its feedback and detail (so it can be reopened from the history), then works out how
+ * it compares with earlier attempts in the first scope.
+ */
+export async function saveResult({ text, strict, ...input }: Omit<ReaderResult, 'summary'> & { text: string; strict: boolean }): Promise<ReaderResult> {
+  const feedback = await feedbackFor(input.stats, text, strict).catch(() => null);
+  const saved = { ...input.record, detail: resultDetail(input.stats, feedback) };
+  const id = await db.testResults.add(saved);
+  const record = { ...saved, id };
   const records = await loadResults(input.modes).catch(() => []);
   const scoped = records.filter(input.scopes[0]?.match ?? (() => true));
   return { ...input, record, summary: summariseAttempt(record, scoped.some(item => item.clientId === record.clientId) ? scoped : [...scoped, record]) };

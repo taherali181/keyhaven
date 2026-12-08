@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Trophy } from 'lucide-react';
-import type { ReaderResult } from './useResultPopup';
+import type { AttemptSummary } from '@/lib/result-history';
 import { describeKey } from '@/components/typing/VirtualKeyboardHeatmap';
 
 /** A tiny line of recent speeds; the newest point is marked. */
@@ -22,8 +22,7 @@ export function Sparkline({ values, className = 'rr-spark', label }: { values: n
 }
 
 /** How this attempt compares: a new best, a first attempt, or the difference from the recent average. */
-export function ComparisonChip({ result }: { result: ReaderResult }) {
-  const { summary } = result;
+export function ComparisonChip({ summary }: { summary: AttemptSummary }) {
   if (summary.isPersonalBest) return <span className="rr-compare is-best"><Trophy aria-hidden="true" />New best</span>;
   if (summary.deltaWpm === null) return <span className="rr-compare">First attempt</span>;
   const delta = summary.deltaWpm;

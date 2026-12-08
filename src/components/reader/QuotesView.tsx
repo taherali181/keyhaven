@@ -94,7 +94,7 @@ export const QuotesView = ({ settings, onKeyPress, onUpdateSetting }: { settings
     const title = `Quote by ${quote.author}`;
     const record: TestResultRecord = { clientId: createClientId(), mode: 'quotes', subMode: quote.category, title, wpm: stats.wpm, rawWpm: stats.rawWpm, accuracy: stats.accuracy, consistency: stats.consistency, duration: stats.timeElapsed, timestamp: Date.now(), errors: stats.incorrectChars, errorKeys: stats.errorHeatmap, totalChars: stats.totalChars, correctChars: stats.correctChars, incorrectChars: stats.incorrectChars };
     void saveResult({
-      record, stats,
+      record, stats, text: quote.text, strict: settings.strictMode,
       heading: 'Quote done',
       eyebrow: `Quote · ${quote.category}`,
       title: quote.author,
@@ -166,7 +166,7 @@ export const QuotesView = ({ settings, onKeyPress, onUpdateSetting }: { settings
               : loadError ? <p>Quotes could not be loaded. Check your connection and try again.</p>
                 : <span className="skeleton quotes-skeleton" aria-label="Loading quotes" />}
           </div>
-          : <TypingArea targetText={quote.text} typed={engine.typed} isFinished={engine.isFinished} caretStyle={settings.caretStyle} font={settings.font} fontSize={settings.fontSize} wrapMode="whole-word" viewportLines={3} viewportMode="centered" lineFocus="full" layoutKey={`${settings.readerFontWeight}-${settings.readerLetterSpacing}-${settings.readerWordSpacing}-${settings.readerWidth}`} lineHeight={settings.readerLineHeight} onKeyDown={typingKeyDown} onCompositionStart={engine.handleCompositionStart} onCompositionEnd={engine.handleCompositionEnd} onReset={() => engine.reset()} onEscape={() => (popup.view === 'toast' ? popup.collapse() : engine.reset())} />}
+          : <TypingArea targetText={quote.text} typed={engine.typed} isFinished={engine.isFinished} caretStyle={settings.caretStyle} font={settings.font} fontSize={settings.fontSize} wrapMode="whole-word" viewportLines={3} viewportMode="centered" layoutKey={`${settings.readerFontWeight}-${settings.readerLetterSpacing}-${settings.readerWordSpacing}-${settings.readerWidth}`} lineHeight={settings.readerLineHeight} onKeyDown={typingKeyDown} onCompositionStart={engine.handleCompositionStart} onCompositionEnd={engine.handleCompositionEnd} onReset={() => engine.reset()} onEscape={() => (popup.view === 'toast' ? popup.collapse() : engine.reset())} />}
       </div>
 
       <ReaderBottomBar

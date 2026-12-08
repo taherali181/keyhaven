@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Caret } from './Caret';
 import { CaretStyle, FontFamily, WrapMode } from '@/types';
 import { FONTS } from '@/lib/themes';
@@ -64,21 +64,18 @@ export function lineStarts(tops: Array<number | undefined>) {
 interface TypingCharacterProps {
   character: string;
   state: CharacterState;
-  isCurrent: boolean;
   tone?: LineTone;
-  caretStyle: CaretStyle;
   index: number;
   registerRef: (index: number, node: HTMLSpanElement | null) => void;
 }
 
 // Memoized so a keystroke re-renders only the one or two spans whose state changed,
 // rather than every character in the passage.
-const TypingCharacter = React.memo<TypingCharacterProps>(({ character, state, isCurrent, tone, caretStyle, index, registerRef }) => (
+const TypingCharacter = React.memo<TypingCharacterProps>(({ character, state, tone, index, registerRef }) => (
   <span
     ref={node => registerRef(index, node)}
     className={`typing-character ${state === 'pending' ? '' : 'is-typed'} ${state === 'correct' ? 'is-correct' : ''} ${state === 'error' ? 'is-error' : ''} ${tone === 'upcoming' ? 'is-upcoming' : ''}`}
   >
-    {isCurrent && <Caret style={caretStyle} />}
     {character === '\n' ? <br /> : character}
   </span>
 ));
@@ -96,11 +93,15 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
   const [lineMetrics, setLineMetrics] = useState({ active: 0, height: 42, total: 1, starts: [0] });
   const [browsedPage, setBrowsedPage] = useState<number | null>(null);
   const restartArmedRef = useRef(false);
+  const caretRef = useRef<HTMLSpanElement>(null);
+  const caretAtRef = useRef<{ text: string; top: number } | null>(null);
+  const caretIdleRef = useRef<number | undefined>(undefined);
   const currentIndex = typed.length;
   // Kept in a ref so the ResizeObserver callback can read the caret position without
   // taking currentIndex as a dependency — otherwise it re-attaches on every keystroke.
   const currentIndexRef = useRef(currentIndex);
-  useEffect(() => { currentIndexRef.current = currentIndex; });
+  // A layout effect so it is current before the caret is placed below.
+  useLayoutEffect(() => { currentIndexRef.current = currentIndex; });
 
   useEffect(() => { inputRef.current?.focus(); }, [targetText]);
 
@@ -140,12 +141,44 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
     setLineMetrics(previous => previous.active === found ? previous : { ...previous, active: found });
   }, [measureLines, probeIndex]);
 
+  // One caret for the whole passage, moved with a composited transform so it glides from letter to letter instead
+  // of remounting inside each one. It reads a single span per keystroke; a new line or a new text snaps rather than
+  // sweeping diagonally (the copy's own slide carries it up), and the blink rests while keys are coming.
+  const placeCaret = useCallback(() => {
+    const caret = caretRef.current;
+    if (!caret) { caretAtRef.current = null; return; }
+    const index = currentIndexRef.current;
+    const last = charRefs.current[targetText.length - 1];
+    const node = charRefs.current[index] ?? last;
+    if (!node) return;
+    const x = node === last && index >= targetText.length ? node.offsetLeft + node.offsetWidth : node.offsetLeft;
+    const y = node.offsetTop;
+    const previous = caretAtRef.current;
+    caret.classList.toggle('is-jump', !previous || previous.text !== targetText || previous.top !== y);
+    caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    caret.style.height = `${node.offsetHeight}px`;
+    caretAtRef.current = { text: targetText, top: y };
+  }, [targetText]);
+
+  useLayoutEffect(() => {
+    placeCaret();
+    const caret = caretRef.current;
+    if (!caret) return;
+    caret.classList.add('is-moving');
+    window.clearTimeout(caretIdleRef.current);
+    caretIdleRef.current = window.setTimeout(() => caret.classList.remove('is-moving'), 500);
+  }, [currentIndex, isFinished, placeCaret]);
+  useEffect(() => () => window.clearTimeout(caretIdleRef.current), []);
+
   useEffect(() => {
-    const frame = requestAnimationFrame(measureLines);
-    const observer = new ResizeObserver(() => requestAnimationFrame(measureLines));
+    let live = true;
+    const remeasure = () => { measureLines(); placeCaret(); };
+    const frame = requestAnimationFrame(remeasure);
+    const observer = new ResizeObserver(() => requestAnimationFrame(remeasure));
     if (containerRef.current) observer.observe(containerRef.current);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [measureLines, fontSize, font, targetText, wrapMode, layoutKey, lineHeight]);
+    void document.fonts?.ready.then(() => { if (live) remeasure(); });
+    return () => { live = false; cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [measureLines, placeCaret, fontSize, font, targetText, wrapMode, layoutKey, lineHeight]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(measureActive);
@@ -183,9 +216,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
       index={index}
       character={character}
       state={state}
-      isCurrent={index === currentIndex && !isFinished}
       tone={!fullLine ? undefined : index < activeStart ? 'past' : index < activeEnd ? 'active' : 'upcoming'}
-      caretStyle={caretStyle}
       registerRef={registerRef}
     />;
   };
@@ -201,7 +232,7 @@ export const TypingArea: React.FC<TypingAreaProps> = ({
     <div className="typing-viewport" style={viewportLines ? { height: viewportLines * lineMetrics.height } : undefined}>
       <div className={`typing-copy ${wrapMode} ${feedbackMode === 'reader' ? 'reader-feedback' : ''} ${fullLine ? 'line-focus' : ''}`} style={{ transform, paddingTop: lead ? lead * lineMetrics.height : undefined }} aria-hidden="true">
         {wrapMode === 'whole-word' ? tokens.map((token, tokenIndex) => { const start = tokenOffset; tokenOffset += token.length; return <span className="typing-word" key={`${tokenIndex}-${start}`}>{token.split('').map((character, localIndex) => renderCharacter(character, start + localIndex))}</span>; }) : characters.map(renderCharacter)}
-        {currentIndex >= characters.length && !isFinished && <span className="typing-character typing-end-marker"><Caret style={caretStyle} /></span>}
+        {!isFinished && <span ref={caretRef} className="typing-caret-track is-jump"><Caret style={caretStyle} /></span>}
       </div>
     </div>
     {viewportLines && viewportMode === 'pages' && pageCount > 1 && <div className="typing-page-controls" aria-label="Reader pages"><button disabled={visiblePage === 0} onClick={event => { event.stopPropagation(); setBrowsedPage(Math.max(0, visiblePage - 1)); }}>Previous page</button><span>{visiblePage + 1} / {pageCount}</span><button disabled={visiblePage >= pageCount - 1} onClick={event => { event.stopPropagation(); setBrowsedPage(Math.min(pageCount - 1, visiblePage + 1)); }}>Next page</button></div>}

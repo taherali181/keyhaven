@@ -1,5 +1,5 @@
 import { db } from '@/lib/db';
-import type { TestResultRecord, TypingMode } from '@/types';
+import type { ResultDetail, RunFeedback, TestResultRecord, TypingMode, TypingStats } from '@/types';
 
 export interface AttemptSummary {
   /** Attempts in this scope, including the current one. */
@@ -54,4 +54,19 @@ export function summariseAttempt(current: TestResultRecord, records: TestResultR
 /** Every saved result for these modes, newest first. */
 export async function loadResults(modes: TypingMode[]) {
   return newestFirst(await db.testResults.where('mode').anyOf(modes).toArray());
+}
+
+/** What a saved result keeps beyond its headline figures, so it can be reopened later. */
+export function resultDetail(stats: TypingStats, feedback?: RunFeedback | null): ResultDetail {
+  return { history: stats.history, missedChars: stats.missedChars, extraChars: stats.extraChars, feedback: feedback ?? null };
+}
+
+/** A saved result as the results dialog reads it. Keystroke timings are never kept, and older results have no detail. */
+export function statsFromRecord(record: TestResultRecord): TypingStats {
+  return {
+    wpm: record.wpm, rawWpm: record.rawWpm, accuracy: record.accuracy, consistency: record.consistency, timeElapsed: record.duration,
+    totalChars: record.totalChars ?? 0, correctChars: record.correctChars ?? 0, incorrectChars: record.incorrectChars ?? record.errors,
+    extraChars: record.detail?.extraChars ?? 0, missedChars: record.detail?.missedChars ?? 0, charTimings: [],
+    errorHeatmap: record.errorKeys ?? {}, history: record.detail?.history ?? [], evidence: []
+  };
 }

@@ -1,6 +1,6 @@
 // Feedback on one finished run, measured against the Academy's per-key history: which keys and fingers cost the
 // most, whether each is improving, what to practise next, and the Academy lesson that teaches the weakest key.
-import type { AcademyKeyStat, TypingStats } from '@/types';
+import type { AcademyKeyStat, KeyFeedback, RunFeedback, TypingStats } from '@/types';
 import { ALL_LESSONS } from '@/data/academy/units';
 import type { AcademyLesson } from '@/lib/academy/types';
 import { eachKeystroke, isPassed, migrateAcademy, updateKeyStats, type AcademyState } from '@/lib/academy/progress';
@@ -8,20 +8,9 @@ import { describeKey } from '@/components/typing/VirtualKeyboardHeatmap';
 import { db } from '@/lib/db';
 
 export type KeyStats = Record<string, AcademyKeyStat>;
-export type KeyTrend = 'better' | 'worse' | 'steady' | 'new';
-
-export interface KeyFeedback {
-  key: string;
-  attempts: number;
-  misses: number;
-  /** Average time for a correct press in this run, 0 when there is no usable timing. */
-  avgMs: number;
-  trend: KeyTrend;
-  /** Higher is weaker. */
-  score: number;
-}
-
-export interface FingerFeedback { finger: string; attempts: number; misses: number; avgMs: number }
+export type KeyTrend = KeyFeedback['trend'];
+export type { KeyFeedback };
+export type FingerFeedback = NonNullable<RunFeedback['finger']>;
 
 const TRACKABLE = /^[a-z0-9,.;'?!/-]$/;
 /** A key needs this many presses in a run before it is judged. */
@@ -123,12 +112,7 @@ export async function applySpeedRun(stats: TypingStats, text: string, strict: bo
   return { before: state.keyStats, state: next };
 }
 
-export interface RunAnalysis {
-  weak: KeyFeedback[];
-  finger: FingerFeedback | null;
-  lesson: { id: string; title: string } | null;
-  advice: string;
-}
+export type RunAnalysis = RunFeedback;
 
 /**
  * Everything the results popup says about a run. `focusKeys` (a lesson's new keys) are listed first when they are
@@ -147,4 +131,10 @@ export function analyseRun({ stats, text, strict, before, state, focusKeys = [],
     lesson: found && found.id !== currentLessonId ? { id: found.id, title: found.title } : null,
     advice: nextStep({ accuracy: stats.accuracy, weak, finger })
   };
+}
+
+/** Feedback on a reading or quote run against the Academy's key history, without adding the run to it. */
+export async function feedbackFor(stats: TypingStats, text: string, strict: boolean): Promise<RunAnalysis> {
+  const state = migrateAcademy(await db.academyState.get('academy'));
+  return analyseRun({ stats, text, strict, before: state.keyStats, state });
 }

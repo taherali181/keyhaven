@@ -6,7 +6,8 @@ import { ArrowRight, Check, ChevronUp, Maximize2, RotateCcw, X } from 'lucide-re
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { spring } from '@/lib/motion';
 import { ComparisonChip, missLabel, missedKeys, Sparkline } from './ResultBits';
-import { ResultDialog } from './ResultDialog';
+import { ResultDialog } from '@/components/results/ResultDialog';
+import { openAcademy } from '@/lib/reader-events';
 import { focusTyping, type ReaderResult, type ResultPopupState } from './useResultPopup';
 
 /** How long an untouched result stays open before tucking into the chip. */
@@ -87,7 +88,7 @@ function ResultToast({ result, onNext, onRetry, onDetails, onDismiss }: { result
     <div className="rr-toast-figures">
       <span className="rr-figure is-hero"><AnimatedNumber value={stats.wpm} /><small>wpm</small></span>
       <span className="rr-figure"><strong>{stats.accuracy}%</strong><small>accuracy</small></span>
-      <ComparisonChip result={result} />
+      <ComparisonChip summary={summary} />
     </div>
 
     <div className="rr-toast-actions">
@@ -125,6 +126,15 @@ export function ResultPopup({ popup, onNext, onRetry }: { popup: ResultPopupStat
         <Check aria-hidden="true" /><span>Last result</span><strong>{result.stats.wpm}</strong><small>wpm</small>
       </motion.button>}
     </AnimatePresence>
-    {result && <ResultDialog open={popup.detailsOpen} result={result} onClose={popup.closeDetails} onNext={() => { popup.closeDetails(); next(); }} onRetry={() => { popup.closeDetails(); retry(); }} />}
+    {result && <ResultDialog
+      open={popup.detailsOpen}
+      result={result}
+      nextLabel={result.nextLabel}
+      onClose={popup.closeDetails}
+      onNext={() => { popup.closeDetails(); next(); }}
+      onRetry={() => { popup.closeDetails(); retry(); }}
+      onPractise={keys => openAcademy({ review: keys })}
+      onOpenLesson={lessonId => openAcademy({ lessonId })}
+    />}
   </>;
 }

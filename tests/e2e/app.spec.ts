@@ -260,12 +260,11 @@ test('competitive text keeps every word on one visual line', async ({ page }) =>
 test('a 15 second speed test stops and opens one result', async ({ page }) => {
   test.setTimeout(25_000);
   await page.goto('/speed');
-  await page.getByRole('button', { name: /30 seconds/i }).click();
-  await page.getByRole('button', { name: '15s' }).click();
+  await page.getByRole('group', { name: 'Seconds' }).getByRole('button', { name: '15s' }).click();
   const firstCharacter = await page.locator('.typing-character').first().innerText();
   await page.getByLabel('Typing input').press(firstCharacter);
-  await expect(page.getByText('Result Summary')).toBeVisible({ timeout: 17_000 });
-  await expect(page.getByText('Result Summary')).toHaveCount(1);
+  await expect(page.getByRole('dialog', { name: '15 seconds' })).toBeVisible({ timeout: 17_000 });
+  await expect(page.getByRole('dialog')).toHaveCount(1);
 });
 
 test('speed viewport exposes exactly three measured lines', async ({ page }) => {

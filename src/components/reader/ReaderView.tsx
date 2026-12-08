@@ -279,7 +279,7 @@ export function ReaderView({ work, initial, settings, onKeyPress, onUpdateSettin
     const thisChapter: HistoryScope = { id: 'chapter', label: `This ${sectionLabel.toLowerCase()}`, match: item => thisWork.match(item) && Boolean(item.title?.startsWith(`${prefix} · Part `)) };
     const allReading: HistoryScope = { id: 'all', label: 'All reading', match: () => true };
     void saveResult({
-      record, stats,
+      record, stats, text, strict: settings.strictMode,
       heading: `Part ${part} done`,
       eyebrow: isStory ? `Story · Part ${part} of ${chunkCount}` : `${sectionLabel} ${sectionIndex + 1} · Part ${part} of ${chunkCount}`,
       title: isStory ? work.title : `${work.title} · ${chapter}`,
